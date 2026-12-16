@@ -26,18 +26,11 @@ jobs:
       - name: Giai nen ma nguon
         run: |
           unzip -o HappyFarm_Android_Capacitor_Source.zip -d source
-                cp -r source/HappyFarm_Android_Capacitor/. .
-       rm -f capacitor.config.ts
-       cat > capacitor.config.json <<'EOF'
-      { 
-    "appId": "com.happyfarm.game",
-      "appName": "Happy Farm",
-      "webDir": "www"
-}
-      EOF
-      npm install
-          npm install -D typescript
-          npm install @capacitor/android@^7.0.0
+          cp -r source/HappyFarm_Android_Capacitor/. .
+          rm -f capacitor.config.ts
+          printf '{\n  "appId": "com.happyfarm.game",\n  "appName": "Happy Farm",\n  "webDir": "www"\n}\n' > capacitor.config.json
+          npm install
+          npm install @capacitor/android@7.0.0
           npx cap add android
 
       - name: Dong goi APK
