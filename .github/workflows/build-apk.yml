@@ -1,0 +1,46 @@
+
+name: Build Happy Farm APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Lay ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cai Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Giai nen ma nguon
+        run: |
+          unzip -o HappyFarm_Android_Capacitor_Source.zip -d source
+          cp -r source/HappyFarm_Android_Capacitor/. .
+          npm install
+          npm install @capacitor/android@^7.0.0
+          npx cap add android
+
+      - name: Dong goi APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Tai APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Happy-Farm-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
