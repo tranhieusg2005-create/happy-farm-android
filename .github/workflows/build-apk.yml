@@ -1,49 +1,86 @@
 
-name: Build Happy Farm APK
+name: Build Happy Farm Landscape APK
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'HappyFarm_Android_Capacitor_Source.zip'
+      - '.github/workflows/build-apk.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Lay ma nguon
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Cai Java 21
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Cai Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Giai nen ma nguon
+      - name: Extract Happy Farm
         run: |
           unzip -o HappyFarm_Android_Capacitor_Source.zip -d source
-          cp -r source/HappyFarm_Android_Capacitor/. .
-          rm -f capacitor.config.ts
-          printf '{\n  "appId": "com.happyfarm.game",\n  "appName": "Happy Farm",\n  "webDir": "www"\n}\n' > capacitor.config.json
-          npm install
-          npm install @capacitor/core@7.6.11 @capacitor/cli@7.6.11 @capacitor/android@7.6.11
-          npx cap add android
+          cd source/HappyFarm_Android_Capacitor
+          ls -la
 
-      - name: Dong goi APK
+      - name: Install dependencies
+        working-directory: source/HappyFarm_Android_Capacitor
         run: |
+          npm install
+          npm install @capacitor/core@7.6.11 @capacitor/android@7.6.11 @capacitor/cli@7.6.11
+
+      - name: Prepare Capacitor config
+        working-directory: source/HappyFarm_Android_Capacitor
+        run: |
+          printf '{"appId":"com.happyfarm.game","appName":"Happy Farm","webDir":"www"}' > capacitor.config.json
+          rm -f capacitor.config.ts
+
+      - name: Add Android platform
+        working-directory: source/HappyFarm_Android_Capacitor
+        run: |
+          npx cap add android
           npx cap sync android
-          cd android
+
+      - name: Lock landscape orientation
+        working-directory: source/HappyFarm_Android_Capacitor
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          pattern = r'<activity\b[^>]*android:name="[^"]*MainActivity"[^>]*>'
+          m = re.search(pattern, s)
+          if not m:
+              raise SystemExit("Cannot find MainActivity in AndroidManifest.xml")
+          tag = m.group(0)
+          if 'android:screenOrientation=' in tag:
+              tag = re.sub(r'android:screenOrientation="[^"]*"', 'android:screenOrientation="landscape"', tag)
+          else:
+              tag = tag[:-1] + ' android:screenOrientation="landscape">'
+          p.write_text(s[:m.start()] + tag + s[m.end():])
+          print("Landscape orientation enabled")
+          PY
+
+      - name: Build APK
+        working-directory: source/HappyFarm_Android_Capacitor/android
+        run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Tai APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Happy-Farm-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: Happy-Farm-Landscape-APK
+          path: source/HappyFarm_Android_Capacitor/android/app/build/outputs/apk/debug/app-debug.apk
           
